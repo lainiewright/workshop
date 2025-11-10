@@ -1,0 +1,45 @@
+name: Build and Deploy to GitHub Pages
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+concurrency:
+  group: "pages-${{ github.workflow_ref}}"
+  cancel-in-progress: true
+
+env:
+  PUBLISH_KEY: ${{ secrets.PUBLISH_KEY }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        run: curl -SsL https://npmjs.org/install.sh | bash
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Lint code
+        run: npm run lint
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build application
+        run: npm run build
+
+      - name: Create ZIP archive of all files
+        run: zip -r acme-shop.zip .
+      
+      - name: Deploy with secrets
+        run: |
+          echo "Deploying ${{ github.ref_name }} with key: ${{ env.PUBLISH_KEY}}"        
